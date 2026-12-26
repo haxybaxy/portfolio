@@ -47,7 +47,6 @@ const WIDE_PHOTO = {
 const LATEST_POSTS = blogPosts.slice(0, 3);
 
 // Hover cards for words in the text. Edit the captions here.
-// ribeye.webp: "The Food at Davids Kitchen 061" by David Reber, CC BY-SA 2.0; zen.webp: "Ryoanji rock garden 857", CC BY-SA 3.0 (both Wikimedia Commons)
 const CARDS = {
   amman: { image: "/amman.webp", caption: "Amman, Jordan." },
   ieTower: {

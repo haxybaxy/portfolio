@@ -5,11 +5,18 @@ import '@fontsource/jetbrains-mono/700.css'
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'
 import './index.css'
 import Nav from './components/Nav'
+import Pond from './components/Pond'
 import { navItems } from './navItems'
 
 const root = document.getElementById('root')!
 const isHome = window.location.pathname === '/'
-const nav = <Nav items={navItems} activeId="" base="/" />
+// Has to match the frame in src/entry-server.ts
+const frame = (
+  <>
+    <Pond />
+    <Nav items={navItems} activeId="" base="/" />
+  </>
+)
 
 if (import.meta.env.DEV) {
   // Nothing is prerendered in dev, so render the page from scratch. This branch drops out of production bundles.
@@ -21,7 +28,7 @@ if (import.meta.env.DEV) {
         <App />
       ) : (
         <>
-          {nav}
+          {frame}
           <StaticPage path={window.location.pathname} />
         </>
       )}
@@ -36,6 +43,6 @@ if (import.meta.env.DEV) {
     </StrictMode>,
   )
 } else {
-  // Other pages are static HTML, so only the nav needs JS, and the markdown pipeline never reaches the browser
-  hydrateRoot(document.getElementById('nav')!, <StrictMode>{nav}</StrictMode>)
+  // Other pages are static HTML, so only the nav and the pond need JS, and the markdown pipeline never reaches the browser
+  hydrateRoot(document.getElementById('nav')!, <StrictMode>{frame}</StrictMode>)
 }

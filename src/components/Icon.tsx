@@ -9,7 +9,9 @@ import link from 'teenyicons/outline/link.svg?raw'
 import linkedin from 'teenyicons/outline/linkedin.svg?raw'
 import menu from 'teenyicons/outline/menu.svg?raw'
 import moon from 'teenyicons/outline/moon.svg?raw'
+import pause from 'teenyicons/outline/pause.svg?raw'
 import pin from 'teenyicons/outline/pin.svg?raw'
+import play from 'teenyicons/outline/play.svg?raw'
 import sun from 'teenyicons/outline/sun.svg?raw'
 import tick from 'teenyicons/outline/tick.svg?raw'
 import x from 'teenyicons/outline/x.svg?raw'
@@ -27,7 +29,9 @@ const ICONS = {
   mail: envelope,
   menu,
   moon,
+  pause,
   pin,
+  play,
   sun,
 } as const
 

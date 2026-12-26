@@ -10,9 +10,10 @@ const FADE_MS = 450
 
 const systemQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
 
-const isDark = () => document.documentElement.classList.contains('dark')
+export const isDark = () => document.documentElement.classList.contains('dark')
 
-function onClassChange(notify: () => void) {
+/** Runs `notify` when <html>'s classes change, which includes every theme switch; returns the unsubscribe */
+export function onClassChange(notify: () => void) {
   const observer = new MutationObserver(notify)
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   return () => observer.disconnect()
