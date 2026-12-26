@@ -162,7 +162,7 @@ export function usePond(ref: RefObject<HTMLCanvasElement | null>) {
       sync()
     }
     restore()
-    document.fonts.load(`12px ${POND_FONT}`).then(start, start)
+    Promise.all([400, 700].map((weight) => document.fonts.load(`${weight} 12px ${POND_FONT}`))).then(start, start)
 
     const canvasObserver = new ResizeObserver(resize)
     canvasObserver.observe(canvas)

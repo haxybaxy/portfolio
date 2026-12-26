@@ -7,18 +7,25 @@
 
 const { sin, cos, abs, hypot, atan2, PI, min, max, round } = Math
 
+/** A scale colour along the middle of the body, and towards its edges */
+type Tone = readonly [middle: string, edge: string]
+
 export type Palette = {
   /** Water, lily pads and ripples; the theme's text colour */
   ink: string
   /** The theme's page colour, so the eye reads as a gap in the fish */
   eye: string
   /** The koi's plain scales, and the darker ones on the third fish */
-  body: string
-  shade: string
+  body: Tone
+  shade: Tone
   fin: string
   goldFin: string
   /** Patch colour of each fish; the second one is this colour all over */
-  patches: readonly [string, string, string]
+  patches: readonly [Tone, Tone, Tone]
+  /** How far shading may fade a koi towards the page. Fading to black deepens a colour, but fading to white washes it out. */
+  fade: number
+  /** Font weight of the koi */
+  weight: 400 | 700
   /** Opacity multiplier for everything drawn in `ink` */
   inkStrength: number
 }
@@ -79,21 +86,34 @@ const koi = (kind: Kind, phase: number, way: 1 | -1, speed: number, size: number
 export const POND_FONT = '"JetBrains Mono"'
 
 const DARK = {
-  body: '#e2ddd1',
-  shade: '#787775',
+  body: ['#e2ddd1', '#e2ddd1'],
+  shade: ['#787775', '#787775'],
   fin: '#d9d5c9',
   goldFin: '#eabe75',
-  patches: ['#f05a39', '#eaae43', '#d44127'],
+  patches: [
+    ['#f05a39', '#f05a39'],
+    ['#eaae43', '#eaae43'],
+    ['#d44127', '#d44127'],
+  ],
+  fade: 1,
+  weight: 400,
   inkStrength: 0.75,
 } as const
 
-// Cream scales would vanish on a white page, so here the plain scales are ink and the patches are deeper
+// The same koi for a white page. Shading comes from deeper, warmer edge colours rather than opacity, so the reds and
+// golds stay saturated; the body is a quiet cream so the patches stand out; and bold makes up for the lighter colours.
 const LIGHT = {
-  body: '#57534e',
-  shade: '#a8a29e',
-  fin: '#78716c',
-  goldFin: '#b07a1e',
-  patches: ['#e0431f', '#b87205', '#c9301a'],
+  body: ['#d4bb96', '#a88559'],
+  shade: ['#44352b', '#2e231c'],
+  fin: '#bfa482',
+  goldFin: '#e39a22',
+  patches: [
+    ['#e8400e', '#b92b07'],
+    ['#dd8304', '#ad5206'],
+    ['#cf221d', '#9b1418'],
+  ],
+  fade: 0.2,
+  weight: 700,
   inkStrength: 0.85,
 } as const
 
@@ -150,6 +170,8 @@ const SURFACE = 0.7
 const CURRENT = [0.42, 0.55, 0.36] as const
 /** Koi swimming the same way keep about this far apart, in `unit`s */
 const ELBOW_ROOM = 0.9
+/** Where a tone's edge colour starts, from 0 at the spine to 1 at the outline */
+const EDGE = 0.62
 /** Opacity left to the pond behind text */
 const BEHIND_TEXT = 0.16
 /** Added to that for a koi swimming flat out, so a rush shows */
@@ -179,6 +201,7 @@ export function createPondScene(ctx: CanvasRenderingContext2D, initial: Palette)
   let dx = 1
   let dy = 1
   let unit = 1
+  let font = ''
   let time = 0
   // How far down the page the view is, and the furthest it can go
   let scrolled = 0
@@ -508,7 +531,8 @@ export function createPondScene(ctx: CanvasRenderingContext2D, initial: Palette)
     const glide = clamp(1.3 * (fish.dash / SPRINT - effort))
     const stroke = (1 + 0.5 * effort) * (1 - 0.75 * curled) * (1 - 0.7 * glide)
     const least = BEHIND_TEXT + RUSH_GLOW * effort
-    const mark = (x: number, y: number, char: string, color: string, opacity: number) => glyph(x, y, char, color, opacity, least)
+    const mark = (x: number, y: number, char: string, color: string, opacity: number) =>
+      glyph(x, y, char, color, 1 - (1 - clamp(opacity)) * palette.fade, least)
     // Swimming hard, the whole body works and the head swings against the tail
     const sway = 0.012 + 0.02 * effort
     const points = spine(fish)
@@ -591,10 +615,10 @@ export function createPondScene(ctx: CanvasRenderingContext2D, initial: Palette)
         sin(t * 31 + kind * 7 + sin(side * 35) * 1.4) + 0.54 * cos(t * 60 - side * 29) + 0.26 * sin(side * 70 + t * 24)
       const patch = kind !== 1 && (spots > 0.08 + edge * 0.45 || hypot(t - 0.097, side) < 0.056)
       const shaded = kind === 2 && !patch && spots < -0.21
-      const color = kind === 1 || patch ? palette.patches[kind] : shaded ? palette.shade : palette.body
+      const tone = kind === 1 || patch ? palette.patches[kind] : shaded ? palette.shade : palette.body
       const light = 1 - 0.36 * edge - 0.14 * t
       const char = 'o0O%#@'[round(clamp(0.7 * grain + light - 0.69) * 5)]
-      mark(x, y, char, color, alpha * light * (patch ? 1.19 : 1))
+      mark(x, y, char, tone[edge > EDGE ? 1 : 0], alpha * light * (patch ? 1.19 : 1))
     })
   }
 
@@ -609,7 +633,8 @@ export function createPondScene(ctx: CanvasRenderingContext2D, initial: Palette)
       dy = dx * 1.55
       shore = max(48, min(110, width * 0.08))
       // JetBrains Mono advances 0.6em, so this fills the cell exactly
-      ctx.font = `${dx / 0.6}px ${POND_FONT}, monospace`
+      font = `${dx / 0.6}px ${POND_FONT}, monospace`
+      ctx.font = font
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
     },
@@ -656,7 +681,9 @@ export function createPondScene(ctx: CanvasRenderingContext2D, initial: Palette)
       ctx.clearRect(0, 0, width, height)
       visibleAreas = areas.filter(({ top, bottom }) => bottom - scrolled > -shore && top - scrolled < height + shore)
       water()
+      ctx.font = `${palette.weight} ${font}`
       school.forEach(drawKoi)
+      ctx.font = font
       pads()
     },
   }
