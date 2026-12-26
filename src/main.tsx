@@ -4,19 +4,13 @@ import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/700.css'
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'
 import './index.css'
-import Nav from './components/Nav'
-import Pond from './components/Pond'
-import { navItems } from './navItems'
+import BlogControls from './components/BlogControls'
+import BlogFooter from './components/BlogFooter'
+import { attachGlyphRipple, RIPPLE_SELECTOR } from './hooks/useGlyphRipple'
+import { blogLink } from './navItems'
 
 const root = document.getElementById('root')!
 const isHome = window.location.pathname === '/'
-// Has to match the frame in src/entry-server.ts
-const frame = (
-  <>
-    <Pond />
-    <Nav items={navItems} activeId="" base="/" />
-  </>
-)
 
 if (import.meta.env.DEV) {
   // Nothing is prerendered in dev, so render the page from scratch. This branch drops out of production bundles.
@@ -28,8 +22,9 @@ if (import.meta.env.DEV) {
         <App />
       ) : (
         <>
-          {frame}
+          <BlogControls />
           <StaticPage path={window.location.pathname} />
+          {window.location.pathname.startsWith(`${blogLink.href}/`) && <BlogFooter />}
         </>
       )}
     </StrictMode>,
@@ -43,6 +38,22 @@ if (import.meta.env.DEV) {
     </StrictMode>,
   )
 } else {
-  // Other pages are static HTML, so only the nav and the pond need JS, and the markdown pipeline never reaches the browser
-  hydrateRoot(document.getElementById('nav')!, <StrictMode>{frame}</StrictMode>)
+  // Blog pages are static HTML, so only the theme toggle, the koi's hover and the footer under posts need JS, and the
+  // markdown pipeline never reaches the browser
+  hydrateRoot(
+    document.getElementById('controls')!,
+    <StrictMode>
+      <BlogControls />
+    </StrictMode>,
+  )
+  const footer = document.getElementById('footer')
+  if (footer) {
+    hydrateRoot(
+      footer,
+      <StrictMode>
+        <BlogFooter />
+      </StrictMode>,
+    )
+  }
+  document.querySelectorAll<HTMLElement>(RIPPLE_SELECTOR).forEach(attachGlyphRipple)
 }

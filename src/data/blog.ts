@@ -1,3 +1,5 @@
+import { blogLink } from '../navItems'
+
 /**
  * Posts are markdown files in src/content/posts, inlined at build time.
  * The filename is the slug.
@@ -77,8 +79,8 @@ export const blogPosts: BlogPost[] = Object.entries(modules)
   .filter((post) => !post.draft || !import.meta.env.PROD)
   .sort((a, b) => b.date.localeCompare(a.date))
 
-/** The full list of posts, outside the nav while Writing is hidden from the scrolling page */
-export const WRITING_HREF = '/writing'
+/** The full list of posts */
+export const WRITING_HREF = blogLink.href
 
 /** Each post is prerendered to its own page */
 export const postHref = (slug: string) => `${WRITING_HREF}/${encodeURIComponent(slug)}`

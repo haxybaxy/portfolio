@@ -4,7 +4,7 @@ import { PRESS, SWAP } from '../motion'
 import Icon from './Icon'
 
 /**
- * Koi pond behind the whole page; the koi swim after you as you scroll. Click anywhere for ripples; a koi they reach
+ * Koi pond behind the whole scrolling page (not the blog); the koi swim after you as you scroll. Click anywhere for ripples; a koi they reach
  * turns round. Render it before the content, which has to be positioned to sit above it.
  */
 function Pond() {

@@ -58,7 +58,7 @@ export const routes: Route[] = [
   },
   {
     path: WRITING_HREF,
-    title: `Writing · ${NAME}`,
+    title: `Blog · ${NAME}`,
     description: 'Writing by Zaid Alsaheb on software engineering, coding agents and tooling.',
     type: 'website',
   },

@@ -2,7 +2,7 @@
 // https://github.com/aliplfrh/koi-newtab
 // Changed here: only the koi carry colour, there is a light palette, sizes suit JetBrains Mono and phones, and a koi
 // touched by a ripple turns round. The koi have a bending spine so they can turn the way fish do. The pond runs
-// behind the whole site: scrolling is a current that carries the koi off, and they swim after you.
+// behind the whole scrolling page: scrolling is a current that carries the koi off, and they swim after you.
 // Drawing only; src/hooks/usePond.ts owns the canvas element, the clock and the theme.
 
 const { sin, cos, abs, hypot, atan2, PI, min, max, round } = Math

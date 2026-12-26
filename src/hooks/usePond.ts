@@ -8,13 +8,13 @@ const FAST_FRAME_MS = 1000 / 60
 /** Longest step in seconds, so the fish don't leap after a stall */
 const MAX_STEP = 0.1
 const MAX_PIXEL_RATIO = 2
-/** Blocks of text the pond stays faint behind: each section's content on the scrolling page, the page's own elsewhere */
-const TEXT = 'main > section > *, main > :not(section)'
+/** Blocks of text the pond stays faint behind: each section's content */
+const TEXT = 'main > section > *'
 /** Clicking these does something already, so they make no ripple */
 const INTERACTIVE = 'a, button, input, textarea, select, label, summary'
 /** A press that moves further than this is a drag or a text selection */
 const CLICK_SLACK = 8
-// Per tab, like the theme, so the koi carry on from page to page but a new visit starts afresh
+// Per tab, like the theme, so the koi carry on after a visit to the blog but a new visit starts afresh
 const STORAGE_KEY = 'pond'
 
 type Saved = { still: boolean; koi: SavedKoi[] }
@@ -35,7 +35,7 @@ function currentPalette() {
 
 /**
  * Runs the koi pond on a canvas fixed behind the page, imperatively so nothing re-renders per frame. It follows the
- * scroll, picks up where the last page left off, and only animates while the tab is visible and it isn't paused.
+ * scroll, picks up where it was before a visit to the blog, and only animates while the tab is visible and it isn't paused.
  * Reduced motion starts it paused on a still frame. Sets `data-ready` on the canvas after the first paint.
  */
 export function usePond(ref: RefObject<HTMLCanvasElement | null>) {
@@ -129,7 +129,7 @@ export function usePond(ref: RefObject<HTMLCanvasElement | null>) {
       try {
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ still, koi: scene.save() } satisfies Saved))
       } catch {
-        // Storage can be unavailable (privacy modes); the next page just starts its own pond
+        // Storage can be unavailable (privacy modes); the pond just starts afresh next time
       }
     }
     const restore = () => {
@@ -191,7 +191,7 @@ export function usePond(ref: RefObject<HTMLCanvasElement | null>) {
     }
   }, [ref])
 
-  // Starts as the last page left it, or else from the reduced motion setting, and follows that setting if it changes
+  // Starts as it was left, or else from the reduced motion setting, and follows that setting if it changes
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
     const follow = () => setPaused(query.matches)

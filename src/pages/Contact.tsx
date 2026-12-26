@@ -1,40 +1,7 @@
-import { useSyncExternalStore } from "react";
-import CopiedToast from "../components/CopiedToast";
+import CopyEmailText from "../components/CopyEmailText";
 import Reveal from "../components/Reveal";
 import SocialLinks from "../components/SocialLinks";
-import { EMAIL } from "../contact";
-import { useCopyEmail } from "../hooks/useCopyEmail";
-import { LINK, SECTION_TITLE } from "../surface";
-
-const neverChanges = () => () => {};
-
-/** The address written out with [at], copied to the clipboard on click */
-function CopyEmailText() {
-  const { copied, copy } = useCopyEmail();
-  // Null on the server and while hydrating, so the prerendered page never carries the address
-  const address = useSyncExternalStore(
-    neverChanges,
-    () => EMAIL.replace("@", "[at]"),
-    () => null,
-  );
-
-  return (
-    <>
-      <CopiedToast visible={copied} />
-      <button
-        type="button"
-        onClick={copy}
-        title={copied ? "Copied!" : "Copy email"}
-        className={`cursor-pointer self-start text-lg font-bold md:text-xl ${LINK}`}
-      >
-        {address ?? "Copy email address"}
-      </button>
-      <span className="sr-only" aria-live="polite">
-        {copied ? "Email copied to clipboard" : ""}
-      </span>
-    </>
-  );
-}
+import { SECTION_TITLE } from "../surface";
 
 function Contact() {
   return (
@@ -55,7 +22,7 @@ function Contact() {
             send me an email at my business address.
           </p>
         </Reveal>
-        <CopyEmailText />
+        <CopyEmailText className="self-start text-lg md:text-xl" />
         <Reveal className="flex items-center gap-5">
           <span className="opacity-80">or stalk me on</span>
           <SocialLinks email={false} className="gap-5" />

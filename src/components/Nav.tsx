@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useTheme } from '../hooks/useTheme'
-import { PRESS, SWAP } from '../motion'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { SWAP } from '../motion'
+import { blogLink } from '../navItems'
 import Icon from './Icon'
+import ThemeToggle, { ICON_BUTTON } from './ThemeToggle'
 
 type NavItem = { id: string; label: string }
 
-const ICON_BUTTON = `pointer-events-auto absolute top-5 z-10 grid size-10 cursor-pointer place-items-center ${PRESS}`
 // Hidden while scrolling down. Focus brings it back so keyboard users can still reach the links.
 const HIDEABLE = 'transition-[opacity,translate] duration-400'
 const HIDDEN =
@@ -122,29 +122,18 @@ function useHideOnScrollDown() {
 
 const INDICATOR = 'pointer-events-none absolute -bottom-1 h-px bg-fg transition-[left,width,opacity] duration-300'
 
-/** `hiddenOnMobile` hides it with the rest of the mobile cluster; on desktop it always stays */
-function ThemeToggle({ hiddenOnMobile }: { hiddenOnMobile: boolean }) {
-  const { dark, toggle } = useTheme()
-  const label = dark ? 'Switch to light theme' : 'Switch to dark theme'
-
+/** The arrow marks a link that leaves this page. The icon set has no diagonal one, so the right arrow is turned. */
+function BlogLabel() {
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={label}
-      title={label}
-      className={`${ICON_BUTTON} ${BUTTON_MOTION} right-16 opacity-70 hover:opacity-100 md:right-5 ${hiddenOnMobile ? BUTTON_HIDDEN_MOBILE : ''}`}
-    >
-      {/* Both icons share one cell and crossfade, inside the page crossfade when the browser has one.
-          Driven by CSS rather than state, so a prerendered page shows the right one before it hydrates. */}
-      <Icon name="sun" className={`size-5 [grid-area:1/1] ${SWAP} rotate-90 opacity-0 dark:rotate-0 dark:opacity-100`} />
-      <Icon name="moon" className={`size-5 [grid-area:1/1] ${SWAP} dark:-rotate-90 dark:opacity-0`} />
-    </button>
+    <span className="inline-flex items-center gap-[0.35em]">
+      {blogLink.label}
+      <Icon name="arrowRight" className="size-[0.85em] -rotate-45" />
+    </span>
   )
 }
 
 /** Desktop link row with one bar that slides under the active link */
-function DesktopLinks({ items, activeId, hidden, base }: { items: readonly NavItem[]; activeId: string; hidden: boolean; base: string }) {
+function DesktopLinks({ items, activeId, hidden }: { items: readonly NavItem[]; activeId: string; hidden: boolean }) {
   const rowRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLSpanElement>(null)
 
@@ -167,28 +156,29 @@ function DesktopLinks({ items, activeId, hidden, base }: { items: readonly NavIt
     return () => observer.disconnect()
   }, [activeId])
 
+  const link = (id: string, label: ReactNode, href: string) => (
+    <a
+      key={id}
+      href={href}
+      aria-current={id === activeId ? 'true' : undefined}
+      className={`transition-opacity ${id === activeId ? 'font-bold' : 'opacity-70 hover:opacity-100'}`}
+    >
+      {label}
+    </a>
+  )
+
   return (
     <div ref={rowRef} className={`pointer-events-auto relative hidden gap-6 md:flex ${HIDEABLE} ${hidden ? HIDDEN : ''}`}>
-      {items.map(({ id, label }) => (
-        <a
-          key={id}
-          href={`${base}#${id}`}
-          aria-current={id === activeId ? 'true' : undefined}
-          className={`transition-opacity ${id === activeId ? 'font-bold' : 'opacity-70 hover:opacity-100'}`}
-        >
-          {label}
-        </a>
-      ))}
+      {items.map(({ id, label }) => link(id, label, `#${id}`))}
+      <span aria-hidden="true" className="my-0.5 w-px bg-fg/25" />
+      {link(blogLink.id, <BlogLabel />, blogLink.href)}
       <span ref={barRef} aria-hidden="true" className={INDICATOR} />
     </div>
   )
 }
 
-/**
- * `base` is what links prepend to reach the sections: empty on the scrolling page, where they must stay bare `#id`
- * for the jump handling in useHideOnScrollDown, and `/` on any other page.
- */
-function Nav({ items, activeId, base = '' }: { items: readonly NavItem[]; activeId: string; base?: string }) {
+/** For the scrolling page; the blog has its own masthead instead. The blog's link comes last, apart from the sections. */
+function Nav({ items, activeId }: { items: readonly NavItem[]; activeId: string }) {
   const [open, setOpen] = useState(false)
   // Scrolling down hides the desktop links and fade, and on phones the whole button pill
   const hidden = useHideOnScrollDown()
@@ -218,11 +208,12 @@ function Nav({ items, activeId, base = '' }: { items: readonly NavItem[]; active
   return (
     <nav className="group pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center p-6 text-sm">
       <div aria-hidden="true" className={`${SCRIM} ${HIDEABLE} ${hidden ? SCRIM_HIDDEN : ''}`} />
-      <DesktopLinks items={items} activeId={activeId} hidden={hidden} base={base} />
+      <DesktopLinks items={items} activeId={activeId} hidden={hidden} />
 
       {/* The open menu has its own backdrop, so the pill steps aside */}
       <div aria-hidden="true" className={`${PILL} ${open || hidden ? PILL_HIDDEN : ''}`} />
-      <ThemeToggle hiddenOnMobile={mobileHidden} />
+      {/* On phones it hides with the rest of the cluster; on desktop it always stays */}
+      <ThemeToggle className={`absolute right-16 md:right-5 ${BUTTON_MOTION} ${mobileHidden ? BUTTON_HIDDEN_MOBILE : ''}`} />
 
       {/* Mobile: toggle button, stays above the overlay so it doubles as the close button */}
       <button
@@ -231,7 +222,7 @@ function Nav({ items, activeId, base = '' }: { items: readonly NavItem[]; active
         aria-expanded={open}
         aria-controls="mobile-menu"
         aria-label={open ? 'Close menu' : 'Open menu'}
-        className={`${ICON_BUTTON} ${BUTTON_MOTION} right-5 md:hidden ${mobileHidden ? BUTTON_HIDDEN_MOBILE : ''}`}
+        className={`${ICON_BUTTON} absolute right-5 ${BUTTON_MOTION} md:hidden ${mobileHidden ? BUTTON_HIDDEN_MOBILE : ''}`}
       >
         <Icon name="menu" className={`size-5 [grid-area:1/1] ${SWAP} ${open ? 'rotate-90 opacity-0' : ''}`} />
         <Icon name="close" className={`size-5 [grid-area:1/1] ${SWAP} ${open ? '' : '-rotate-90 opacity-0'}`} />
@@ -243,16 +234,16 @@ function Nav({ items, activeId, base = '' }: { items: readonly NavItem[]; active
         inert={!open}
         className={`pointer-events-auto fixed inset-0 flex flex-col items-center justify-center gap-6 bg-bg/80 backdrop-blur-xl md:hidden ${SWAP} ${open ? '' : 'pointer-events-none opacity-0'}`}
       >
-        {items.map(({ id, label }, i) => (
+        {[...items.map(({ id, label }) => ({ id, label, href: `#${id}` })), blogLink].map(({ id, label, href }, i) => (
           <a
             key={id}
-            href={`${base}#${id}`}
+            href={href}
             onClick={() => setOpen(false)}
             aria-current={id === activeId ? 'true' : undefined}
             style={{ transitionDelay: open ? `${40 + i * 40}ms` : '0ms' }}
             className={`text-4xl tracking-tight ${SWAP} ${id === activeId ? 'font-bold' : ''} ${open ? (id === activeId ? '' : 'opacity-70') : 'translate-y-4 opacity-0'}`}
           >
-            {label}
+            {id === blogLink.id ? <BlogLabel /> : label}
           </a>
         ))}
       </div>
