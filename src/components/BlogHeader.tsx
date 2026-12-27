@@ -1,4 +1,4 @@
-import { WRITING_HREF } from '../data/blog'
+import { FEED_HREF, WRITING_HREF } from '../data/blog'
 import { LINK } from '../surface'
 import Koi from './Koi'
 
@@ -21,9 +21,14 @@ function BlogHeader({ isIndex }: { isIndex: boolean }) {
             </a>
           )}
         </Title>
-        <a href="/" className={`inline-flex items-center gap-2 text-sm ${LINK}`}>
-          <span aria-hidden="true">←</span> Back to my site
-        </a>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <a href="/" className={`inline-flex items-center gap-2 ${LINK}`}>
+            <span aria-hidden="true">←</span> Back to my site
+          </a>
+          <a href={FEED_HREF} className={LINK}>
+            RSS
+          </a>
+        </div>
       </div>
       <Koi className="shrink-0 [--koi-h:9rem] md:[--koi-h:13rem]" />
     </header>

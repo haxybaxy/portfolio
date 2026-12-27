@@ -1,5 +1,6 @@
 import BlogArticle from '../components/BlogArticle'
 import { blogPosts, formatPostDate } from '../data/blog'
+import { postBodies } from '../data/postBodies'
 import { MUTED, TAG } from '../surface'
 
 function Post({ slug }: { slug: string }) {
@@ -15,6 +16,11 @@ function Post({ slug }: { slug: string }) {
           <time dateTime={post.date} className={MUTED}>
             {formatPostDate(post.date)}
           </time>
+          {post.updated && (
+            <span className={MUTED}>
+              Updated <time dateTime={post.updated}>{formatPostDate(post.updated)}</time>
+            </span>
+          )}
           {post.draft && <span className={TAG}>draft</span>}
           {post.tags.map((tag) => (
             <span key={tag} className={TAG}>
@@ -23,7 +29,7 @@ function Post({ slug }: { slug: string }) {
           ))}
         </p>
       </header>
-      <BlogArticle body={post.body} />
+      <BlogArticle body={postBodies[post.slug]} />
     </article>
   )
 }

@@ -24,11 +24,13 @@
     "teenyicons": "^0.4.1"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
+    "satori": "^0.67.1",
     "simple-icons": "^16.36.0",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"

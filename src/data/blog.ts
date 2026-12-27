@@ -2,23 +2,26 @@ import { blogLink } from '../navItems'
 
 /**
  * Posts are markdown files in src/content/posts, inlined at build time.
- * The filename is the slug.
+ * The filename is the slug. Their text is in ./postBodies.ts, because the home page loads this file.
  */
 export type BlogPost = {
   slug: string
   title: string
   /** ISO YYYY-MM-DD */
   date: string
+  /** ISO YYYY-MM-DD, for a post that changed meaningfully after it was published */
+  updated?: string
   description: string
   tags: string[]
   draft: boolean
-  /** Raw markdown, everything after the frontmatter block */
-  body: string
 }
 
-const modules = import.meta.glob<string>('../content/posts/*.md', { query: '?raw', import: 'default', eager: true })
-
-const FENCE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/
+// The ?frontmatter query is ours, see vite.config.ts
+const modules = import.meta.glob<string>('../content/posts/*.md', {
+  query: '?frontmatter',
+  import: 'default',
+  eager: true,
+})
 
 function unquote(value: string) {
   const trimmed = value.trim()
@@ -27,12 +30,9 @@ function unquote(value: string) {
 }
 
 /** Just enough frontmatter for the posts' fixed schema: strings, [a, b] lists and booleans */
-function parseFrontmatter(raw: string, slug: string) {
-  const match = FENCE.exec(raw)
-  if (!match) throw new Error(`blog: post "${slug}" is missing its frontmatter block`)
-
+function parseFrontmatter(frontmatter: string, slug: string) {
   const data: Record<string, string | string[] | boolean> = {}
-  for (const line of match[1].split(/\r?\n/)) {
+  for (const line of frontmatter.split(/\r?\n/)) {
     if (!line.trim() || line.trimStart().startsWith('#')) continue
     const sep = line.indexOf(':')
     if (sep === -1) throw new Error(`blog: post "${slug}" has a malformed frontmatter line: ${line}`)
@@ -45,7 +45,7 @@ function parseFrontmatter(raw: string, slug: string) {
           ? value.slice(1, -1).split(',').map(unquote).filter(Boolean)
           : unquote(value)
   }
-  return { data, body: raw.slice(match[0].length) }
+  return data
 }
 
 function requireString(value: unknown, field: string, slug: string) {
@@ -55,27 +55,36 @@ function requireString(value: unknown, field: string, slug: string) {
   return value.trim()
 }
 
-function toPost(path: string, raw: string): BlogPost {
-  const slug = path.split('/').pop()!.replace(/\.md$/, '')
-  const { data, body } = parseFrontmatter(raw, slug)
+function requireDate(value: unknown, field: string, slug: string) {
+  const date = requireString(value, field, slug)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error(`blog: post "${slug}" has ${field} "${date}", expected YYYY-MM-DD`)
+  }
+  return date
+}
 
-  const date = requireString(data.date, 'date', slug)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`blog: post "${slug}" has date "${date}", expected YYYY-MM-DD`)
+function toPost(path: string, frontmatter: string): BlogPost {
+  const slug = path.split('/').pop()!.replace(/\.md$/, '')
+  const data = parseFrontmatter(frontmatter, slug)
+
+  const date = requireDate(data.date, 'date', slug)
+  const updated = data.updated === undefined ? undefined : requireDate(data.updated, 'updated', slug)
+  if (updated && updated < date) throw new Error(`blog: post "${slug}" was updated before its date`)
 
   return {
     slug,
     title: requireString(data.title, 'title', slug),
     date,
+    updated,
     description: requireString(data.description, 'description', slug),
     tags: Array.isArray(data.tags) ? data.tags : [],
     draft: data.draft === true,
-    body: body.trim(),
   }
 }
 
 // Drafts show in dev for previewing and are dropped from production builds
 export const blogPosts: BlogPost[] = Object.entries(modules)
-  .map(([path, raw]) => toPost(path, raw))
+  .map(([path, frontmatter]) => toPost(path, frontmatter))
   .filter((post) => !post.draft || !import.meta.env.PROD)
   .sort((a, b) => b.date.localeCompare(a.date))
 
@@ -84,6 +93,9 @@ export const WRITING_HREF = blogLink.href
 
 /** Each post is prerendered to its own page */
 export const postHref = (slug: string) => `${WRITING_HREF}/${encodeURIComponent(slug)}`
+
+/** Every post's text, for feed readers. Written by scripts/prerender.mjs, so it doesn't exist in dev. */
+export const FEED_HREF = '/rss.xml'
 
 /** "2026-08-11" -> "August 11, 2026", pinned to UTC so it never drifts a day */
 export function formatPostDate(date: string) {

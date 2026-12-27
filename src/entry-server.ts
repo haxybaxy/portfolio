@@ -3,10 +3,22 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import App from './App'
 import BlogControls from './components/BlogControls'
 import BlogFooter from './components/BlogFooter'
+import ShareCard from './components/ShareCard'
+import { blogPosts, FEED_HREF } from './data/blog'
+import { renderFeed } from './feed'
 import StaticPage from './pages/StaticPage'
-import { headTags, type Route } from './seo'
+import { headTags, SHARE_CARD_SIZE, shareCardPath, type Route } from './seo'
 
 export { routes, SITE_URL } from './seo'
+
+export const feed = { path: FEED_HREF, xml: renderFeed() }
+
+/** One preview image per post, as elements for Satori to draw */
+export const shareCards = blogPosts.map((post) => ({
+  path: shareCardPath(post.slug),
+  card: createElement(ShareCard, { post }),
+  ...SHARE_CARD_SIZE,
+}))
 
 /** Static HTML, but for the parts at either end that src/main.tsx hydrates */
 function blogPage({ path, type }: Route) {
